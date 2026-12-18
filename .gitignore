@@ -1,0 +1,7 @@
+.env
+keys/
+data/landing/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.user.yml

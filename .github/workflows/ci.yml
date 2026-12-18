@@ -1,0 +1,44 @@
+# Runs on every pull request. Works when foodrush-project/ is the root of its own GitHub repo.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:  # dummy values: dbt parse needs them to exist, but nothing here connects to Snowflake
+      SNOWFLAKE_ACCOUNT: ci
+      SNOWFLAKE_USER: ci
+      SNOWFLAKE_ROLE: ci
+      SNOWFLAKE_WAREHOUSE: ci
+      SNOWFLAKE_DATABASE: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lint (ruff)
+        run: pip install ruff==0.17.6 pytest cryptography && ruff check .
+
+      - name: Unit tests (pytest)
+        run: pytest -q tests
+
+      - name: Build the images (docker build)
+        run: docker compose build
+
+      - name: DAG import test
+        run: >
+          docker compose run --rm --no-deps airflow python -c
+          "from airflow.dag_processing.dagbag import DagBag;
+          b = DagBag('/opt/airflow/dags');
+          assert not b.import_errors, b.import_errors;
+          print('DAGs OK:', sorted(b.dags))"
+
+      - name: dbt parse (models, tests and refs are valid)
+        run: >
+          docker compose run --rm --no-deps airflow bash -c
+          "cd /opt/foodrush/dbt/foodrush_dbt && /home/airflow/dbt_venv/bin/dbt parse --target ci"
