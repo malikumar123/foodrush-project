@@ -15,3 +15,5 @@ sources:
         description: Full copy of the restaurant system, replaced every night by Airflow.
       - name: riders
         description: Full copy of the rider list, replaced every night by Airflow.
+      - name: reviews
+        description: One day of customer reviews from CSV files, loaded by Airflow.

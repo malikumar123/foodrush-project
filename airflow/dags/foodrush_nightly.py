@@ -56,6 +56,7 @@ def foodrush_nightly():
                                   poke_interval=60, timeout=60 * 60, mode="reschedule")
     get_payments = BashOperator(task_id="get_payments", bash_command=f"{PY} {APP}/apps/cold_path.py get_payments {DAY}")
     load_raw = BashOperator(task_id="load_raw", bash_command=f"{PY} {APP}/apps/cold_path.py load_raw {DAY}")
+    load_reviews = BashOperator(task_id="load_reviews", bash_command=f"{PY} {APP}/apps/cold_path.py load_reviews {DAY}")
     dbt_snapshot = BashOperator(task_id="dbt_snapshot", bash_command=f"{DBT} snapshot")
     dbt_build = BashOperator(task_id="dbt_build", bash_command=f"{DBT} build")
 
@@ -63,7 +64,7 @@ def foodrush_nightly():
     def notify(day: str):
         say(f"FoodRush nightly done for {day}: RAW loaded, marts rebuilt, all tests passed")
 
-    wait_for_files >> get_payments >> load_raw >> dbt_snapshot >> dbt_build >> notify(DAY)
+    wait_for_files >> get_payments >> load_raw >> load_reviews >> dbt_snapshot >> dbt_build >> notify(DAY)
 
 
 foodrush_nightly()

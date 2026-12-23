@@ -15,3 +15,7 @@ models:
     marts:
       +schema: FOODRUSH_MARTS
       +materialized: table
+
+seeds:
+  foodrush:
+    +schema: FOODRUSH_STAGING

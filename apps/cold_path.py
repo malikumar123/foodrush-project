@@ -68,7 +68,33 @@ def load_raw(day):
     print(f"RAW loaded for {day}: {len(payments)} payments, {len(restaurants)} restaurants, {len(riders)} riders")
     conn.close()
 
+def load_reviews(day):
+    from snowflake_conn import connect, ensure_tables
+
+    path = os.path.join(DATA_DIR, "reviews", f"reviews_{day}.csv")
+    if not os.path.exists(path):
+        print(f"No reviews file for {day}: {path}")
+        return
+
+    with open(path, newline="", encoding="utf-8") as f:
+        reviews = list(csv.DictReader(f))
+
+    conn = connect()
+    cur = conn.cursor()
+    ensure_tables(cur)
+
+    cur.execute("delete from reviews where review_date = %s", (day,))
+    if reviews:
+        cur.executemany(
+            "insert into reviews (review_id, restaurant_id, customer_id, rating, comment, reviewed_at, review_date)"
+            " values (%s, %s, %s, %s, %s, %s, %s)",
+            [(r["review_id"], r["restaurant_id"], r["customer_id"], r["rating"],
+              r["comment"], r["reviewed_at"], day) for r in reviews])
+
+    print(f"RAW reviews loaded for {day}: {len(reviews)} rows")
+    conn.close()
+
 
 if __name__ == "__main__":
     job, day = sys.argv[1], sys.argv[2]
-    {"get_payments": get_payments, "load_raw": load_raw}[job](day)
+    {"get_payments": get_payments, "load_raw": load_raw, "load_reviews": load_reviews}[job](day)
