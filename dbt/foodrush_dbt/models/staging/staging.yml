@@ -27,3 +27,15 @@ models:
     columns:
       - name: rider_id
         tests: [unique, not_null]
+  - name: stg_reviews
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: restaurant_id
+        tests: [not_null]
+      - name: rating
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
